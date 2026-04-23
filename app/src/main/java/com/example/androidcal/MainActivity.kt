@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.androidcal.alarm.AlarmScheduler
 import com.example.androidcal.data.AppDatabase
 import com.example.androidcal.data.Event
 import com.example.androidcal.data.EventRepository
@@ -53,7 +54,8 @@ class MainActivity : ComponentActivity() {
         
         val database = AppDatabase.getDatabase(this)
         val repository = EventRepository(database.eventDao())
-        val viewModelFactory = CalendarViewModelFactory(repository)
+        val alarmScheduler = AlarmScheduler(this)
+        val viewModelFactory = CalendarViewModelFactory(repository, alarmScheduler)
         
         setContent {
             AndroidcalTheme {

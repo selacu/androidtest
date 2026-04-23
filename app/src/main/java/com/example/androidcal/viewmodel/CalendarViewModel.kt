@@ -2,6 +2,7 @@ package com.example.androidcal.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.androidcal.alarm.AlarmScheduler
 import com.example.androidcal.data.Event
 import com.example.androidcal.data.EventRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +24,10 @@ data class CalendarUiState(
     val selectedDateEvents: List<Event> = emptyList()
 )
 
-class CalendarViewModel(private val repository: EventRepository) : ViewModel() {
+class CalendarViewModel(
+    private val repository: EventRepository,
+    private val alarmScheduler: AlarmScheduler
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CalendarUiState())
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
@@ -101,13 +105,16 @@ class CalendarViewModel(private val repository: EventRepository) : ViewModel() {
             id = 0
         )
         viewModelScope.launch {
-            repository.insertEvent(event)
+            val eventId = repository.insertEvent(event)
+            val eventWithId = event.copy(id = eventId)
+            alarmScheduler.scheduleAlarm(eventWithId)
         }
     }
 
     fun deleteEvent(event: Event) {
         viewModelScope.launch {
             repository.deleteEvent(event)
+            alarmScheduler.cancelAlarm(event.id)
         }
     }
 

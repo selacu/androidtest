@@ -3,8 +3,8 @@ package com.example.androidcal.data
 import kotlinx.coroutines.flow.Flow
 
 class EventRepository(private val eventDao: EventDao) {
-    suspend fun insertEvent(event: Event) {
-        eventDao.insertEvent(event)
+    suspend fun insertEvent(event: Event): Long {
+        return eventDao.insertEvent(event)
     }
 
     suspend fun updateEvent(event: Event) {
