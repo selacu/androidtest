@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.androidcal.alarm.AlarmNotificationHelper
 import com.example.androidcal.alarm.AlarmScheduler
 import com.example.androidcal.data.AppDatabase
 import com.example.androidcal.data.Event
@@ -51,6 +52,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        
+        AlarmNotificationHelper.createNotificationChannel(this)
         
         val database = AppDatabase.getDatabase(this)
         val repository = EventRepository(database.eventDao())

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -46,9 +47,13 @@ class AlarmActivity : ComponentActivity() {
     private var eventTitle: String = ""
     private var eventDescription: String = ""
     private var eventTime: Long = 0
+    
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        acquireWakeLock()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
@@ -57,7 +62,8 @@ class AlarmActivity : ComponentActivity() {
             window.addFlags(
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                         WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                        WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON
             )
         }
 
@@ -66,13 +72,27 @@ class AlarmActivity : ComponentActivity() {
             keyguardManager.requestDismissKeyguard(this, null)
         }
 
+        handleIntent(intent)
+
+        updateContent()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+        updateContent()
+    }
+
+    private fun handleIntent(intent: Intent?) {
         intent?.let {
             eventId = it.getLongExtra(AlarmReceiver.EXTRA_EVENT_ID, 0)
             eventTitle = it.getStringExtra(AlarmReceiver.EXTRA_EVENT_TITLE) ?: "事项提醒"
             eventDescription = it.getStringExtra(AlarmReceiver.EXTRA_EVENT_DESCRIPTION) ?: ""
             eventTime = it.getLongExtra(AlarmReceiver.EXTRA_EVENT_TIME, 0)
         }
+    }
 
+    private fun updateContent() {
         setContent {
             AndroidcalTheme {
                 Surface(
@@ -90,12 +110,41 @@ class AlarmActivity : ComponentActivity() {
         }
     }
 
+    private fun acquireWakeLock() {
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = powerManager.newWakeLock(
+            PowerManager.FULL_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+            "AndroidCal:AlarmWakeLock"
+        )
+        wakeLock?.acquire(10 * 60 * 1000L)
+    }
+
+    private fun releaseWakeLock() {
+        wakeLock?.let {
+            if (it.isHeld) {
+                it.release()
+            }
+        }
+        wakeLock = null
+    }
+
     private fun dismissAlarm() {
+        releaseWakeLock()
+        
+        AlarmNotificationHelper.cancelNotification(this, eventId)
+        
         val intent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         startActivity(intent)
         finish()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        releaseWakeLock()
     }
 
     @Deprecated("Deprecated in Java")

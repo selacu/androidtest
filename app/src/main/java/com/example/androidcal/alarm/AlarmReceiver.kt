@@ -15,14 +15,22 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        Log.d("AlarmReceiver", "Alarm received")
+        Log.d("AlarmReceiver", "Alarm received - broadcast received")
 
         val eventId = intent.getLongExtra(EXTRA_EVENT_ID, 0)
         val eventTitle = intent.getStringExtra(EXTRA_EVENT_TITLE) ?: "事项提醒"
         val eventDescription = intent.getStringExtra(EXTRA_EVENT_DESCRIPTION) ?: ""
         val eventTime = intent.getLongExtra(EXTRA_EVENT_TIME, 0)
 
-        Log.d("AlarmReceiver", "Event: $eventTitle, ID: $eventId")
+        Log.d("AlarmReceiver", "Event: $eventTitle, ID: $eventId, Time: $eventTime")
+
+        AlarmNotificationHelper.showAlarmNotification(
+            context = context,
+            eventId = eventId,
+            eventTitle = eventTitle,
+            eventDescription = eventDescription,
+            eventTime = eventTime
+        )
 
         val alarmIntent = Intent(context, AlarmActivity::class.java).apply {
             putExtra(EXTRA_EVENT_ID, eventId)
@@ -33,6 +41,11 @@ class AlarmReceiver : BroadcastReceiver() {
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
 
-        context.startActivity(alarmIntent)
+        try {
+            context.startActivity(alarmIntent)
+            Log.d("AlarmReceiver", "Started AlarmActivity directly")
+        } catch (e: Exception) {
+            Log.e("AlarmReceiver", "Failed to start AlarmActivity directly: ${e.message}")
+        }
     }
 }
