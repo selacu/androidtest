@@ -15,7 +15,7 @@ fun formatTime(calendar: Calendar): String {
 
 fun formatTime(timeInMillis: Long): String {
     val calendar = Calendar.getInstance().apply {
-        timeInMillis = timeInMillis
+        this.timeInMillis = timeInMillis
     }
     return formatTime(calendar)
 }

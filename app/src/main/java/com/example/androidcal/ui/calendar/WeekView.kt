@@ -54,7 +54,8 @@ fun WeekView(
     onPreviousClick: () -> Unit,
     onNextClick: () -> Unit,
     onAddEvent: () -> Unit,
-    onDeleteEvent: (Event) -> Unit
+    onDeleteEvent: (Event) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var selectedDateEvents by remember { mutableStateOf<List<Event>>(emptyList()) }
 
@@ -76,7 +77,7 @@ fun WeekView(
     val (weekStart, weekEnd) = getWeekRange(currentDate)
 
     Column(
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize()
     ) {
         Row(
             modifier = Modifier

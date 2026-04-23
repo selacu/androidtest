@@ -15,13 +15,13 @@ data class Event(
 ) {
     fun getCalendar(): Calendar {
         return Calendar.getInstance().apply {
-            timeInMillis = date
+            timeInMillis = this@Event.date
         }
     }
     
     fun getTimeCalendar(): Calendar {
         return Calendar.getInstance().apply {
-            timeInMillis = time
+            timeInMillis = this@Event.time
         }
     }
 }

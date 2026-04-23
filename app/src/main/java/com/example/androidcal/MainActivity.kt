@@ -7,9 +7,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CalendarViewWeek
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidcal.data.AppDatabase
 import com.example.androidcal.data.Event
@@ -74,13 +75,13 @@ fun CalendarApp(
     modifier: Modifier = Modifier
 ) {
     val viewModel: CalendarViewModel = viewModel(factory = viewModelFactory)
-    val uiState by viewModel.uiState
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     
     var showAddEventDialog by remember { mutableStateOf(false) }
 
     val navigationItems = listOf(
         NavigationItem("年", Icons.Default.CalendarToday, CalendarViewMode.YEAR),
-        NavigationItem("月", Icons.Default.CalendarMonth, CalendarViewMode.MONTH),
+        NavigationItem("月", Icons.Default.DateRange, CalendarViewMode.MONTH),
         NavigationItem("周", Icons.Default.CalendarViewWeek, CalendarViewMode.WEEK)
     )
 

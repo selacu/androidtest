@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddEventDialog(
     selectedDate: Calendar,
@@ -93,8 +95,8 @@ fun AddEventDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
-                            Icons.Default.Schedule,
-                            contentDescription = null,
+                            imageVector = Icons.Default.Schedule,
+                            contentDescription = "时间",
                             modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(
@@ -108,8 +110,8 @@ fun AddEventDialog(
                         enabled = false
                     ) {
                         Icon(
-                            Icons.Default.DateRange,
-                            contentDescription = null,
+                            imageVector = Icons.Default.DateRange,
+                            contentDescription = "日期",
                             modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(

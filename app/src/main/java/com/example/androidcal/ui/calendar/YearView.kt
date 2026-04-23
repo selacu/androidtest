@@ -56,7 +56,8 @@ fun YearView(
     onPreviousClick: () -> Unit,
     onNextClick: () -> Unit,
     onAddEvent: () -> Unit,
-    onDeleteEvent: (Event) -> Unit
+    onDeleteEvent: (Event) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var selectedDateEvents by remember { mutableStateOf<List<Event>>(emptyList()) }
 
@@ -71,7 +72,7 @@ fun YearView(
     )
 
     Column(
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize()
     ) {
         Row(
             modifier = Modifier

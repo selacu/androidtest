@@ -55,7 +55,8 @@ fun MonthView(
     onPreviousClick: () -> Unit,
     onNextClick: () -> Unit,
     onAddEvent: () -> Unit,
-    onDeleteEvent: (Event) -> Unit
+    onDeleteEvent: (Event) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var showEvents by remember { mutableStateOf(false) }
     var selectedDateEvents by remember { mutableStateOf<List<Event>>(emptyList()) }
@@ -67,7 +68,7 @@ fun MonthView(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize()
     ) {
         Row(
             modifier = Modifier
