@@ -3,9 +3,15 @@ package com.example.androidcal.alarm
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,6 +55,8 @@ class AlarmActivity : ComponentActivity() {
     private var eventTime: Long = 0
     
     private var wakeLock: PowerManager.WakeLock? = null
+    private var ringtone: Ringtone? = null
+    private var vibrator: Vibrator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +82,9 @@ class AlarmActivity : ComponentActivity() {
 
         handleIntent(intent)
 
+        startAlarmSound()
+        startVibration()
+
         updateContent()
     }
 
@@ -89,6 +100,79 @@ class AlarmActivity : ComponentActivity() {
             eventTitle = it.getStringExtra(AlarmReceiver.EXTRA_EVENT_TITLE) ?: "事项提醒"
             eventDescription = it.getStringExtra(AlarmReceiver.EXTRA_EVENT_DESCRIPTION) ?: ""
             eventTime = it.getLongExtra(AlarmReceiver.EXTRA_EVENT_TIME, 0)
+        }
+    }
+
+    private fun startAlarmSound() {
+        try {
+            val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            
+            alarmUri?.let { uri ->
+                ringtone = RingtoneManager.getRingtone(this, uri).apply {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        isLooping = true
+                    }
+                    audioAttributes = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    play()
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun stopAlarmSound() {
+        try {
+            ringtone?.let {
+                if (it.isPlaying) {
+                    it.stop()
+                }
+            }
+            ringtone = null
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun startVibration() {
+        try {
+            vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vibratorManager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                vibratorManager.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            }
+
+            val vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 500, 1000)
+            val repeatIndex = 0
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val effect = VibrationEffect.createWaveform(vibrationPattern, repeatIndex)
+                val audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .build()
+                vibrator?.vibrate(effect, audioAttributes)
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(vibrationPattern, repeatIndex)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun stopVibration() {
+        try {
+            vibrator?.cancel()
+            vibrator = null
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
@@ -131,6 +215,8 @@ class AlarmActivity : ComponentActivity() {
     }
 
     private fun dismissAlarm() {
+        stopAlarmSound()
+        stopVibration()
         releaseWakeLock()
         
         AlarmNotificationHelper.cancelNotification(this, eventId)
@@ -144,6 +230,8 @@ class AlarmActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        stopAlarmSound()
+        stopVibration()
         releaseWakeLock()
     }
 
