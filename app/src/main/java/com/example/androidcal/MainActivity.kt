@@ -1,15 +1,28 @@
 package com.example.androidcal
 
+import android.app.AlarmManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CalendarViewWeek
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,13 +31,20 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidcal.alarm.AlarmNotificationHelper
@@ -49,6 +69,9 @@ data class NavigationItem(
 )
 
 class MainActivity : ComponentActivity() {
+    
+    private lateinit var alarmScheduler: AlarmScheduler
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -57,7 +80,7 @@ class MainActivity : ComponentActivity() {
         
         val database = AppDatabase.getDatabase(this)
         val repository = EventRepository(database.eventDao())
-        val alarmScheduler = AlarmScheduler(this)
+        alarmScheduler = AlarmScheduler(this)
         val viewModelFactory = CalendarViewModelFactory(repository, alarmScheduler)
         
         setContent {
@@ -66,9 +89,22 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    CalendarApp(viewModelFactory)
+                    CalendarApp(
+                        viewModelFactory = viewModelFactory,
+                        canScheduleExactAlarms = { alarmScheduler.canScheduleExactAlarms() },
+                        onOpenAlarmSettings = { openAlarmPermissionSettings() }
+                    )
                 }
             }
+        }
+    }
+    
+    private fun openAlarmPermissionSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            startActivity(intent)
         }
     }
 }
@@ -77,12 +113,25 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CalendarApp(
     viewModelFactory: CalendarViewModelFactory,
+    canScheduleExactAlarms: () -> Boolean,
+    onOpenAlarmSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val viewModel: CalendarViewModel = viewModel(factory = viewModelFactory)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     
     var showAddEventDialog by remember { mutableStateOf(false) }
+    var showAlarmPermissionDialog by remember { mutableStateOf(false) }
+    var hasCheckedPermission by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!hasCheckedPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            hasCheckedPermission = true
+            if (!canScheduleExactAlarms()) {
+                showAlarmPermissionDialog = true
+            }
+        }
+    }
 
     val navigationItems = listOf(
         NavigationItem("年", Icons.Default.CalendarToday, CalendarViewMode.YEAR),
@@ -163,4 +212,67 @@ fun CalendarApp(
             }
         )
     }
+
+    if (showAlarmPermissionDialog) {
+        AlarmPermissionDialog(
+            onDismiss = { showAlarmPermissionDialog = false },
+            onOpenSettings = {
+                onOpenAlarmSettings()
+                showAlarmPermissionDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+fun AlarmPermissionDialog(
+    onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "需要闹钟权限",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "为了确保您的事项提醒能在精确时间触发，需要授予\"闹钟和提醒\"权限。",
+                    textAlign = TextAlign.Center,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "如果不授予此权限，提醒可能会延迟或在系统空闲时才触发。",
+                    textAlign = TextAlign.Center,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onOpenSettings,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
+            ) {
+                Text("前往设置")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("稍后再说")
+            }
+        }
+    )
 }
