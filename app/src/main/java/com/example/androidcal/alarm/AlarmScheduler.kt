@@ -117,9 +117,12 @@ class AlarmScheduler(private val context: Context) {
     }
 
     fun cancelAlarm(eventId: Long) {
-        val intent = Intent(context, AlarmReceiver::class.java)
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            putExtra(AlarmReceiver.EXTRA_EVENT_ID, eventId)
+        }
         val requestCode = eventId.toInt()
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         } else {
             PendingIntent.FLAG_UPDATE_CURRENT
@@ -134,6 +137,8 @@ class AlarmScheduler(private val context: Context) {
 
         alarmManager.cancel(pendingIntent)
         Log.d("AlarmScheduler", "Cancelled alarm for eventId: $eventId")
+        
+        AlarmNotificationHelper.cancelNotification(context, eventId)
     }
 
     private fun calculateTriggerTime(event: Event): Long {

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.androidcal.alarm.AlarmScheduler
 import com.example.androidcal.data.Event
 import com.example.androidcal.data.EventRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +33,9 @@ class CalendarViewModel(
     private val _uiState = MutableStateFlow(CalendarUiState())
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
 
+    private var eventsJob: Job? = null
+    private var selectedDateEventsJob: Job? = null
+
     init {
         loadEvents()
     }
@@ -43,9 +47,11 @@ class CalendarViewModel(
             _uiState.value.viewMode
         )
         
-        viewModelScope.launch {
+        eventsJob?.cancel()
+        eventsJob = viewModelScope.launch {
             repository.getEventsByDateRange(startDate, endDate).collect { events ->
                 _uiState.update { it.copy(events = events) }
+                updateSelectedDateEventsFromAllEvents()
             }
         }
 
@@ -57,11 +63,20 @@ class CalendarViewModel(
         val startOfDay = getStartOfDay(selectedDate)
         val endOfDay = getEndOfDay(selectedDate)
 
-        viewModelScope.launch {
+        selectedDateEventsJob?.cancel()
+        selectedDateEventsJob = viewModelScope.launch {
             repository.getEventsByDateRange(startOfDay, endOfDay).collect { events ->
                 _uiState.update { it.copy(selectedDateEvents = events) }
             }
         }
+    }
+
+    private fun updateSelectedDateEventsFromAllEvents() {
+        val selectedDate = _uiState.value.selectedDate
+        val startOfDay = getStartOfDay(selectedDate)
+        val currentEvents = _uiState.value.events
+        val filteredEvents = currentEvents.filter { it.date == startOfDay }
+        _uiState.update { it.copy(selectedDateEvents = filteredEvents) }
     }
 
     fun setViewMode(mode: CalendarViewMode) {
@@ -70,7 +85,9 @@ class CalendarViewModel(
     }
 
     fun selectDate(date: Calendar) {
-        _uiState.update { it.copy(selectedDate = date) }
+        val normalizedDate = normalizeDate(date)
+        _uiState.update { it.copy(selectedDate = normalizedDate) }
+        updateSelectedDateEventsFromAllEvents()
         loadSelectedDateEvents()
     }
 
@@ -97,17 +114,40 @@ class CalendarViewModel(
     }
 
     fun addEvent(title: String, time: Calendar, description: String, date: Calendar) {
+        val normalizedDate = normalizeDate(date)
+        val eventTime = createEventTime(time, normalizedDate)
+        
         val event = Event(
             title = title,
-            time = time.timeInMillis,
+            time = eventTime,
             description = description,
-            date = getStartOfDay(date),
+            date = getStartOfDay(normalizedDate),
             id = 0
         )
         viewModelScope.launch {
             val eventId = repository.insertEvent(event)
             val eventWithId = event.copy(id = eventId)
             alarmScheduler.scheduleAlarm(eventWithId)
+        }
+    }
+
+    private fun createEventTime(time: Calendar, date: Calendar): Long {
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = date.timeInMillis
+            set(Calendar.HOUR_OF_DAY, time.get(Calendar.HOUR_OF_DAY))
+            set(Calendar.MINUTE, time.get(Calendar.MINUTE))
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return cal.timeInMillis
+    }
+
+    private fun normalizeDate(calendar: Calendar): Calendar {
+        return (calendar.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
         }
     }
 

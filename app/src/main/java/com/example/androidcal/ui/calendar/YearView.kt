@@ -30,11 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +47,7 @@ fun YearView(
     currentDate: Calendar,
     selectedDate: Calendar,
     events: List<Event>,
+    selectedDateEvents: List<Event>,
     onDateSelected: (Calendar) -> Unit,
     onPreviousClick: () -> Unit,
     onNextClick: () -> Unit,
@@ -59,13 +55,6 @@ fun YearView(
     onDeleteEvent: (Event) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedDateEvents by remember { mutableStateOf<List<Event>>(emptyList()) }
-
-    LaunchedEffect(selectedDate, events) {
-        val startOfDay = getStartOfDay(selectedDate)
-        selectedDateEvents = events.filter { it.date == startOfDay }
-    }
-
     val months = listOf(
         "一月", "二月", "三月", "四月", "五月", "六月",
         "七月", "八月", "九月", "十月", "十一月", "十二月"
@@ -118,11 +107,7 @@ fun YearView(
                                 monthCalendar = monthCalendar,
                                 selectedDate = selectedDate,
                                 events = events,
-                                onDateSelected = { date ->
-                                    onDateSelected(date)
-                                    val startOfDay = getStartOfDay(date)
-                                    selectedDateEvents = events.filter { it.date == startOfDay }
-                                }
+                                onDateSelected = onDateSelected
                             )
                         }
                     }

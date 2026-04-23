@@ -1,7 +1,9 @@
 package com.example.androidcal
 
+import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -9,6 +11,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidcal.alarm.AlarmNotificationHelper
@@ -72,11 +76,23 @@ class MainActivity : ComponentActivity() {
     
     private lateinit var alarmScheduler: AlarmScheduler
     
+    private val requestNotificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            android.util.Log.d("MainActivity", "Notification permission granted")
+        } else {
+            android.util.Log.w("MainActivity", "Notification permission denied")
+        }
+    }
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         
         AlarmNotificationHelper.createNotificationChannel(this)
+        
+        checkAndRequestNotificationPermission()
         
         val database = AppDatabase.getDatabase(this)
         val repository = EventRepository(database.eventDao())
@@ -94,6 +110,26 @@ class MainActivity : ComponentActivity() {
                         canScheduleExactAlarms = { alarmScheduler.canScheduleExactAlarms() },
                         onOpenAlarmSettings = { openAlarmPermissionSettings() }
                     )
+                }
+            }
+        }
+    }
+    
+    private fun checkAndRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            when {
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED -> {
+                    android.util.Log.d("MainActivity", "Notification permission already granted")
+                }
+                shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) -> {
+                    android.util.Log.w("MainActivity", "Should show notification permission rationale")
+                    requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                else -> {
+                    requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
         }
@@ -165,6 +201,7 @@ fun CalendarApp(
                     currentDate = uiState.currentDate,
                     selectedDate = uiState.selectedDate,
                     events = uiState.events,
+                    selectedDateEvents = uiState.selectedDateEvents,
                     onDateSelected = { viewModel.selectDate(it) },
                     onPreviousClick = { viewModel.navigateToPrevious() },
                     onNextClick = { viewModel.navigateToNext() },
@@ -178,6 +215,7 @@ fun CalendarApp(
                     currentDate = uiState.currentDate,
                     selectedDate = uiState.selectedDate,
                     events = uiState.events,
+                    selectedDateEvents = uiState.selectedDateEvents,
                     onDateSelected = { viewModel.selectDate(it) },
                     onPreviousClick = { viewModel.navigateToPrevious() },
                     onNextClick = { viewModel.navigateToNext() },
@@ -191,6 +229,7 @@ fun CalendarApp(
                     currentDate = uiState.currentDate,
                     selectedDate = uiState.selectedDate,
                     events = uiState.events,
+                    selectedDateEvents = uiState.selectedDateEvents,
                     onDateSelected = { viewModel.selectDate(it) },
                     onPreviousClick = { viewModel.navigateToPrevious() },
                     onNextClick = { viewModel.navigateToNext() },

@@ -3,6 +3,7 @@ package com.example.androidcal.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 
 class AlarmReceiver : BroadcastReceiver() {
@@ -39,6 +40,10 @@ class AlarmReceiver : BroadcastReceiver() {
             putExtra(EXTRA_EVENT_TIME, eventTime)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            }
         }
 
         try {
