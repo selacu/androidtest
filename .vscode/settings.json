@@ -1,0 +1,9 @@
+{
+    "java.jdt.ls.java.home": "D:\\Java\\jdk-22",
+    "java.configuration.runtimes": [
+        {
+            "name": "JavaSE-17",
+            "path": "D:\\Java\\jdk-22"
+        }
+    ]
+}
