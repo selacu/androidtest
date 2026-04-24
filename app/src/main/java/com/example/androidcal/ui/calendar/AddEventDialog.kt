@@ -73,7 +73,9 @@ fun AddEventDialog(
 
     fun removeDate(dateMillis: Long) {
         if (selectedDates.size > 1) {
-            selectedDates = TreeSet(selectedDates.apply { remove(dateMillis) })
+            val newSet = TreeSet(selectedDates)
+            newSet.remove(dateMillis)
+            selectedDates = newSet
         }
     }
 
@@ -253,11 +255,13 @@ fun MultiDatePickerDialog(
     var selectedDates by remember { mutableStateOf(TreeSet(initialSelectedDates)) }
 
     fun toggleDate(dateMillis: Long) {
-        selectedDates = if (selectedDates.contains(dateMillis)) {
-            TreeSet(selectedDates.apply { remove(dateMillis) })
+        val newSet = TreeSet(selectedDates)
+        if (newSet.contains(dateMillis)) {
+            newSet.remove(dateMillis)
         } else {
-            TreeSet(selectedDates.apply { add(dateMillis) })
+            newSet.add(dateMillis)
         }
+        selectedDates = newSet
     }
 
     AlertDialog(
