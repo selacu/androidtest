@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.androidcal.MainActivity
@@ -43,6 +44,7 @@ object AlarmNotificationHelper {
         eventDescription: String,
         eventTime: Long
     ) {
+        Log.d("AlarmNotificationHelper", "Showing alarm notification for event: $eventTitle")
         createNotificationChannel(context)
 
         val fullScreenIntent = Intent(context, AlarmActivity::class.java).apply {
@@ -88,7 +90,12 @@ object AlarmNotificationHelper {
         with(NotificationManagerCompat.from(context)) {
             try {
                 notify(NOTIFICATION_ID + eventId.toInt(), notificationBuilder.build())
+                Log.d("AlarmNotificationHelper", "Notification shown successfully for event: $eventTitle")
             } catch (e: SecurityException) {
+                Log.e("AlarmNotificationHelper", "Security exception when showing notification: ${e.message}")
+                e.printStackTrace()
+            } catch (e: Exception) {
+                Log.e("AlarmNotificationHelper", "Error showing notification: ${e.message}")
                 e.printStackTrace()
             }
         }

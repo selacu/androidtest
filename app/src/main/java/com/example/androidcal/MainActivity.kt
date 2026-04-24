@@ -2,6 +2,7 @@ package com.example.androidcal
 
 import android.Manifest
 import android.app.AlarmManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -93,6 +94,7 @@ class MainActivity : ComponentActivity() {
         AlarmNotificationHelper.createNotificationChannel(this)
         
         checkAndRequestNotificationPermission()
+        checkAlarmPermission()
         
         val database = AppDatabase.getDatabase(this)
         val repository = EventRepository(database.eventDao())
@@ -131,6 +133,16 @@ class MainActivity : ComponentActivity() {
                 else -> {
                     requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
+            }
+        }
+    }
+    
+    private fun checkAlarmPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            if (!alarmManager.canScheduleExactAlarms()) {
+                android.util.Log.w("MainActivity", "Exact alarm permission not granted")
+                // 这里可以显示一个对话框，引导用户去设置
             }
         }
     }

@@ -21,8 +21,12 @@ class AlarmScheduler(private val context: Context) {
 
     fun scheduleAlarm(event: Event): ScheduleResult {
         val triggerTime = calculateTriggerTime(event)
+        val currentTime = System.currentTimeMillis()
         
-        if (triggerTime <= System.currentTimeMillis()) {
+        Log.d("AlarmScheduler", "Scheduling alarm for event: ${event.title}")
+        Log.d("AlarmScheduler", "Current time: $currentTime, Trigger time: $triggerTime")
+        
+        if (triggerTime <= currentTime) {
             Log.w("AlarmScheduler", "Event time is in the past, skipping alarm scheduling")
             return ScheduleResult.FailedPastTime
         }
@@ -34,7 +38,7 @@ class AlarmScheduler(private val context: Context) {
             putExtra(AlarmReceiver.EXTRA_EVENT_TIME, event.time)
         }
 
-        val requestCode = event.id.toInt()
+        val requestCode = (event.id % Int.MAX_VALUE).toInt()
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         } else {
@@ -120,7 +124,7 @@ class AlarmScheduler(private val context: Context) {
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             putExtra(AlarmReceiver.EXTRA_EVENT_ID, eventId)
         }
-        val requestCode = eventId.toInt()
+        val requestCode = (eventId % Int.MAX_VALUE).toInt()
         
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
