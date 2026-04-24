@@ -255,10 +255,10 @@ fun CalendarApp(
 
     if (showAddEventDialog) {
         AddEventDialog(
-            selectedDate = uiState.selectedDate,
+            initialDate = uiState.selectedDate,
             onDismiss = { showAddEventDialog = false },
-            onConfirm = { title, time, description, date ->
-                viewModel.addEvent(title, time, description, date)
+            onConfirm = { title, time, description, dates ->
+                viewModel.addEvents(title, time, description, dates)
                 showAddEventDialog = false
             }
         )

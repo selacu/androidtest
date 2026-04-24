@@ -131,6 +131,26 @@ class CalendarViewModel(
         }
     }
 
+    fun addEvents(title: String, time: Calendar, description: String, dates: List<Calendar>) {
+        viewModelScope.launch {
+            dates.forEach { date ->
+                val normalizedDate = normalizeDate(date)
+                val eventTime = createEventTime(time, normalizedDate)
+                
+                val event = Event(
+                    title = title,
+                    time = eventTime,
+                    description = description,
+                    date = getStartOfDay(normalizedDate),
+                    id = 0
+                )
+                val eventId = repository.insertEvent(event)
+                val eventWithId = event.copy(id = eventId)
+                alarmScheduler.scheduleAlarm(eventWithId)
+            }
+        }
+    }
+
     private fun createEventTime(time: Calendar, date: Calendar): Long {
         val cal = Calendar.getInstance().apply {
             timeInMillis = date.timeInMillis
